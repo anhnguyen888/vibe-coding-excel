@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI + Excel với VS Code Copilot</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      background: #0f172a;
+      color: white;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .slider-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .slide {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      pointer-events: none;
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      z-index: 10;
+    }
+
+    .slide h1 {
+      font-size: clamp(2.2rem, 6vw, 3.8rem);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 24px;
+      color: #38bdf8;
+    }
+
+    .slide h2 {
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 700;
+      margin: 20px 0;
+      color: #60a5fa;
+    }
+
+    .slide p {
+      font-size: clamp(1.4rem, 4vw, 2.2rem);
+      line-height: 1.4;
+      margin: 16px 0;
+      max-width: 900px;
+    }
+
+    .slide ul {
+      list-style: none;
+      text-align: left;
+      max-width: 800px;
+      margin: 24px auto;
+      padding: 0 20px;
+    }
+
+    .slide li {
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      margin: 18px 0;
+      line-height: 1.4;
+      padding-left: 40px;
+      position: relative;
+    }
+
+    .slide li:before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: #10b981;
+      font-weight: bold;
+      font-size: 1.6rem;
+    }
+
+    .btn {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 16px 40px;
+      margin: 20px 10px;
+      font-size: clamp(1.3rem, 3.5vw, 1.8rem);
+      border-radius: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 600;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+      z-index: 20;
+      position: relative;
+    }
+
+    .btn:hover {
+      background: #2563eb;
+      transform: translateY(-4px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
+
+    .btn-primary {
+      background: #10b981;
+    }
+
+    .btn-primary:hover {
+      background: #059669;
+    }
+
+    .logo {
+      position: absolute;
+      top: 30px;
+      right: 30px;
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      font-weight: 800;
+      color: #f87171;
+      z-index: 15;
+    }
+
+    .slide-number {
+      position: absolute;
+      bottom: 30px;
+      right: 30px;
+      font-size: clamp(1rem, 2.5vw, 1.4rem);
+      color: #94a3b8;
+      z-index: 15;
+    }
+
+    .highlight {
+      background: rgba(56, 189, 248, 0.2);
+      padding: 0 12px;
+      border-radius: 8px;
+      color: #38bdf8;
+      font-weight: 700;
+    }
+
+    .demo-box {
+      background: rgba(15, 23, 42, 0.7);
+      border: 2px solid #38bdf8;
+      border-radius: 16px;
+      padding: 24px;
+      margin: 24px 0;
+      text-align: left;
+      font-size: clamp(1.3rem, 3.8vw, 1.9rem);
+      line-height: 1.4;
+      font-family: monospace;
+      max-width: 800px;
+    }
+
+    .icon {
+      font-size: clamp(3rem, 8vw, 5rem);
+      margin-bottom: 24px;
+      color: #60a5fa;
+    }
+
+    .nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(59, 130, 246, 0.9);
+      color: white;
+      border: none;
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      font-size: 28px;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      transition: all 0.3s ease;
+      z-index: 30;
+    }
+
+    .nav-btn:hover {
+      background: #2563eb;
+      transform: translateY(-50%) scale(1.1);
+    }
+
+    #prevBtn {
+      left: 30px;
+    }
+
+    #nextBtn {
+      right: 30px;
+    }
+
+    @media (max-width: 768px) {
+      .slide {
+        padding: 20px;
+      }
+      .logo, .slide-number {
+        font-size: 1.2rem;
+      }
+      .nav-btn {
+        width: 55px;
+        height: 55px;
+        font-size: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="slider-container">
+    <div class="logo">Tin học Sao Việt</div>
+
+    <!-- Slide 1 -->
+    <div class="slide active" data-index="1">
+      <i class="fas fa-robot icon"></i>
+      <h1>AI + EXCEL<br>VỚI VS CODE COPILOT</h1>
+      <p>Đào tạo nội bộ – Nâng cao năng suất bằng trí tuệ nhân tạo</p>
+      <div class="slide-number">1 / 10</div>
+    </div>
+
+    <!-- Slide 2 -->
+    <div class="slide" data-index="2">
+      <h2>MỤC TIÊU</h2>
+      <ul>
+        <li>Sử dụng AI để <span class="highlight">phân tích dữ liệu Excel</span></li>
+        <li>Tạo công thức & code VBA/Python qua <span class="highlight">mô tả bằng lời</span></li>
+        <li>Nâng cao hiệu suất làm việc</li>
+        <li>Phát triển <span class="highlight">khóa học AI + Excel</span> cho học viên</li>
+      </ul>
+      <div class="slide-number">2 / 10</div>
+    </div>
+
+    <!-- Slide 3 -->
+    <div class="slide" data-index="3">
+      <h2>TẠI SAO CẦN AI?</h2>
+      <p>Excel là công cụ thiết yếu — nhưng nhiều thao tác <strong>lặp lại, tốn thời gian</strong>.</p>
+      <p>AI giúp bạn:</p>
+      <ul>
+        <li>Viết công thức chỉ bằng <strong>mô tả tự nhiên</strong></li>
+        <li>Tự động hóa xử lý dữ liệu</li>
+        <li>Hiểu dữ liệu nhanh hơn</li>
+      </ul>
+      <div class="slide-number">3 / 10</div>
+    </div>
+
+    <!-- Slide 4 -->
+    <div class="slide" data-index="4">
+      <h2>VS CODE COPILOT LÀ GÌ?</h2>
+      <p>Trợ lý AI của <strong>Microsoft & GitHub</strong></p>
+      <ul>
+        <li>Hiểu prompt bằng tiếng Việt/Anh</li>
+        <li>Hỗ trợ Python, VBA, JavaScript…</li>
+        <li>Đề xuất code theo ngữ cảnh</li>
+        <li>Miễn phí – dễ dùng – mạnh mẽ</li>
+      </ul>
+      <div class="slide-number">4 / 10</div>
+    </div>
+
+    <!-- Slide 5 -->
+    <div class="slide" data-index="5">
+      <h2>AI HỖ TRỢ EXCEL THẾ NÀO?</h2>
+      <ul>
+        <li>Tạo công thức: “Tổng doanh thu tháng 1” → <code>=SUMIFS(...)</code></li>
+        <li>Phân tích dữ liệu bằng Python</li>
+        <li>Tự động hóa với VBA</li>
+        <li>Xử lý hàng loạt file Excel</li>
+      </ul>
+      <div class="slide-number">5 / 10</div>
+    </div>
+
+    <!-- Slide 6 -->
+    <div class="slide" data-index="6">
+      <h2>VÍ DỤ PROMPT HIỆU QUẢ</h2>
+      <div class="demo-box">
+        “Dùng Python đọc file sales.xlsx, lọc doanh thu > 10 triệu, lưu vào high_sales.xlsx.”
+      </div>
+      <p>→ Rõ ràng, có ngữ cảnh, chỉ định ngôn ngữ & định dạng</p>
+      <div class="slide-number">6 / 10</div>
+    </div>
+
+    <!-- Slide 7 -->
+    <div class="slide" data-index="7">
+      <h2>DEMO THỰC TẾ</h2>
+      <p>• Tạo công thức từ mô tả</p>
+      <p>• Viết script phân tích doanh thu</p>
+      <p>• Tự động định dạng báo cáo Excel</p>
+      <div class="slide-number">7 / 10</div>
+    </div>
+
+    <!-- Slide 8 -->
+    <div class="slide" data-index="8">
+      <h2>LỢI ÍCH CHO SAO VIỆT</h2>
+      <ul>
+        <li>Nâng cấp giáo trình Excel, Kế toán, Phân tích dữ liệu</li>
+        <li>Mở khóa học mới: <span class="highlight">AI + Excel</span></li>
+        <li>Tăng giá trị – thu hút học viên chất lượng cao</li>
+        <li>Định vị là <strong>trung tâm tiên phong</strong></li>
+      </ul>
+      <div class="slide-number">8 / 10</div>
+    </div>
+
+    <!-- Slide 9 -->
+    <div class="slide" data-index="9">
+      <h2>HÀNH ĐỘNG ĐỀ XUẤT</h2>
+      <p><strong>Đào tạo:</strong> Cập nhật giáo trình, tập huấn giảng viên</p>
+      <p><strong>Marketing:</strong> Quảng bá khóa học AI + Excel</p>
+      <button class="btn btn-primary">Duyệt & Triển khai</button>
+      <div class="slide-number">9 / 10</div>
+    </div>
+
+    <!-- Slide 10 -->
+    <div class="slide" data-index="10">
+      <i class="fas fa-infinity icon"></i>
+      <h1>AI KHÔNG THAY THẾ CON NGƯỜI<br>— MÀ GIÚP LÀM VIỆC THÔNG MINH HƠN</h1>
+      <p><strong>Tin học Sao Việt</strong> – Tiên phong ứng dụng AI trong đào tạo</p>
+      <button class="btn" onclick="location.reload()"><i class="fas fa-redo"></i> Trình bày lại</button>
+      <div class="slide-number">10 / 10</div>
+    </div>
+
+    <button id="prevBtn" class="nav-btn"><i class="fas fa-chevron-left"></i></button>
+    <button id="nextBtn" class="nav-btn"><i class="fas fa-chevron-right"></i></button>
+  </div>
+
+  <script>
+    let currentSlide = 1;
+    const totalSlides = 10;
+
+    function updateSlide() {
+      document.querySelectorAll('.slide').forEach(slide => {
+        slide.classList.remove('active');
+      });
+      const activeSlide = document.querySelector(`.slide[data-index="${currentSlide}"]`);
+      if (activeSlide) {
+        activeSlide.classList.add('active');
+      }
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      if (currentSlide > 1) {
+        currentSlide--;
+        updateSlide();
+      }
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      if (currentSlide < totalSlides) {
+        currentSlide++;
+        updateSlide();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' && currentSlide > 1) {
+        currentSlide--;
+        updateSlide();
+      } else if (e.key === 'ArrowRight' && currentSlide < totalSlides) {
+        currentSlide++;
+        updateSlide();
+      }
+    });
+
+    // Đảm bảo khởi tạo đúng
+    updateSlide();
+  </script>
+</body>
+</html>
